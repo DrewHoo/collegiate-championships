@@ -38,6 +38,8 @@ const CoffeeIcon = () => (
 const CELL = 32;
 const YEAR_W = 48;
 const HDR_H = 56;
+// How long a hovered school stays lit after the cursor leaves its mark.
+const LEAVE_GRACE_MS = 300;
 
 // Sanitize a school name into a className suffix. Strips everything that
 // isn't a word character so names like "Ohio State" → "active-OhioState".
@@ -50,9 +52,10 @@ const activeClass = (school) => 'active-' + school.replace(/\W+/g, '');
 // className change against pre-parsed rules.
 //
 // The board is monochrome by default (baked white stamps); an active
-// school's marks crossfade to the full-color logo (--sel: 1) while everyone
+// school's marks snap to the full-color logo (--sel: 1) while everyone
 // else's cells recede via opacity. Color itself is the highlight — no
-// rings, no glow, no cell background.
+// rings, no glow, no cell background. The active rule zeroes --fade so color
+// arrives at once; leaving, a mark eases back over the long default.
 const SCHOOL_HIGHLIGHT_CSS = (() => {
   const present = new Set();
   for (const sport of SPORTS) {
@@ -70,7 +73,7 @@ const SCHOOL_HIGHLIGHT_CSS = (() => {
   for (const s of present) {
     const e = esc(s);
     const c = activeClass(s);
-    css += `.cg-active-scope.${c} .cg-cell[data-school="${e}"],.cg-active-scope.${c} .cg-cell[data-school-2="${e}"]{opacity:1;}\n`;
+    css += `.cg-active-scope.${c} .cg-cell[data-school="${e}"],.cg-active-scope.${c} .cg-cell[data-school-2="${e}"]{opacity:1;--fade:0s;}\n`;
     // --sel crossfades the white stamp out and the color logo in (inherited
     // by both <img>s of the mark). Shared cells carry both schools, so only
     // the active school's half flips.
@@ -266,22 +269,21 @@ export default function ChampionshipGrid() {
   }, []);
   const isMobile = useIsMobile();
 
-  // Hover intent: a school only highlights after the cursor has rested on
-  // its mark for 100ms, so sweeping across the board reads as a calm
-  // neutral grid instead of a strobe. Entering a different school's cell
-  // drops the previous highlight immediately and restarts the dwell timer.
+  // A school lights the moment the cursor reaches its mark and hands off
+  // straight to the next one; the slow fade-out (see --fade) leaves a trail
+  // behind the cursor instead of a strobe. Leaving holds the light for
+  // LEAVE_GRACE_MS so a slip across a border or empty cell doesn't drop it.
   const hoverTimer = useRef(null);
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
   const onEnter = useCallback((school) => {
     clearTimeout(hoverTimer.current);
-    setHighlighted((prev) => (prev === school ? prev : null));
-    hoverTimer.current = setTimeout(() => setHighlighted(school), 100);
+    setHighlighted(school);
   }, []);
 
   const onLeave = useCallback(() => {
     clearTimeout(hoverTimer.current);
-    setHighlighted(null);
+    hoverTimer.current = setTimeout(() => setHighlighted(null), LEAVE_GRACE_MS);
   }, []);
 
   const toggleSchool = useCallback((school) => {
@@ -1287,7 +1289,7 @@ body {
      another school is active — so the neutral page never glares and an
      active school's full-opacity color is the only bright thing on it. */
   opacity: 0.22;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--fade, 1.5s) ease-in-out;
   position: relative;
   overflow: visible;
   contain: layout;
@@ -1301,7 +1303,7 @@ body {
 
 /* Marks — a positioned box holding the white stamp with the color logo
    stacked on top; --sel (0 default, 1 on the active school) crossfades
-   them. Sized against the cell so they shrink cleanly on mobile. */
+   them: at once going in, over --fade's 1.5s coming back. Sized against the cell so they shrink cleanly on mobile. */
 .cg-mark {
   position: relative;
   width: 82%;
@@ -1318,12 +1320,12 @@ body {
 }
 .cg-logo--mono {
   opacity: calc(0.92 * (1 - var(--sel, 0)));
-  transition: opacity 0.15s ease;
+  transition: opacity var(--fade, 1.5s) ease-in-out;
 }
 .cg-logo--color {
   opacity: var(--sel, 0);
   filter: var(--fx-base);
-  transition: opacity 0.15s ease;
+  transition: opacity var(--fade, 1.5s) ease-in-out;
 }
 /* Schools without a baked stamp fall back to filtering the color logo:
    not as solid as a stamp, but legible until gen-mono-logos runs again. */
@@ -1331,11 +1333,11 @@ body {
   filter: var(--fx-base)
     grayscale(calc(1 - var(--sel, 0)))
     brightness(calc(1 + 0.55 * (1 - var(--sel, 0))));
-  transition: filter 0.15s ease;
+  transition: filter var(--fade, 1.5s) ease-in-out;
 }
 .cg-fallback {
   filter: grayscale(calc(1 - var(--sel, 0)));
-  transition: filter 0.15s ease;
+  transition: filter var(--fade, 1.5s) ease-in-out;
 }
 /* For logos whose only variant is solid-dark on transparent (e.g. Long
    Beach State), flip to white so they read on the dark canvas. */
