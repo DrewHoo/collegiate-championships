@@ -21,6 +21,24 @@ export function schoolClaim(school) {
   return `${school} has won ${int(t.total)} NCAA Division I national title${t.total === 1 ? '' : 's'} since ${C.FIRST}, ${t.male} men's and ${t.female} women's${place}.`;
 }
 
+/** the page's lead: "Stanford has won the most NCAA Division I national titles since 1972, 136 in 21 sports. UCLA is 2nd with 118, and Texas 3rd with 71." */
+export function lead() {
+  const [a, b, c] = C.leaderboard
+  const sports = (r) => Object.keys(C.titles[r.school].sports).length
+  const head = a.tied
+    ? `${a.school} and ${b.school} are tied for the most NCAA Division I national titles since ${C.FIRST}, ${int(a.total)} each.`
+    : `${a.school} has won the most NCAA Division I national titles since ${C.FIRST}, ${int(a.total)} in ${sports(a)} sports.`
+  if (a.tied) return head
+  return `${head} ${b.school} is ${b.tied ? 'tied for ' : ''}${ordinal(b.rank)} with ${int(b.total)}, and ${c.school} ${c.tied ? 'tied for ' : ''}${ordinal(c.rank)} with ${int(c.total)}.`
+}
+
+/** a leaderboard row in words: "Stanford, 136 titles in 21 sports, 60 men's and 76 women's" */
+export function rowWords(school) {
+  const t = C.titles[school]
+  const n = Object.keys(t.sports).length
+  return `${school}, ${int(t.total)} title${t.total === 1 ? '' : 's'} in ${n} sport${n === 1 ? '' : 's'}, ${t.male} men's and ${t.female} women's`
+}
+
 /** the share text: the open school's claim, the comparison, or the sentence */
 export function shareText(q) {
   if (q.s.length === 0) return sentence();

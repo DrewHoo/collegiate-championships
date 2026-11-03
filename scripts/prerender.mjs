@@ -42,10 +42,12 @@ if (!html.includes('<div id="root"></div>')) {
 }
 
 const title = html.match(/<title>([^<]*)<\/title>/)?.[1]
-const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1]
-if (!title || !description) {
+if (!title || !/<meta name="description" content="[^"]*"/.test(html)) {
   throw new Error('prerender: could not read <title> and description from dist/index.html')
 }
+// the description leads with the answer the h1 asks for, from the data
+const description = `${W.lead()} Every Division I champion in ${C.SPORTS.length} sports, in one grid.`
+html = html.replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${description.replace(/"/g, '&quot;')}"`)
 
 const jsonLd = {
   '@context': 'https://schema.org',

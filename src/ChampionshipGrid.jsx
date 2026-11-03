@@ -9,7 +9,7 @@ import {
 } from './championshipData';
 import { SchoolPicker } from './components/SchoolPicker.jsx';
 import { useIsMobile } from './hooks/useIsMobile.js';
-import { SITE, shareTitle as shareWords, shareText } from './lib/share.js';
+import { SITE, shareTitle as shareWords, shareText, lead, rowWords } from './lib/share.js';
 import { SIBLINGS } from './lib/siblings.js';
 
 const SITE_TITLE = 'Who has the most collegiate sports championships?';
@@ -429,7 +429,8 @@ export default function ChampionshipGrid() {
 
       {/* Header */}
       <header className="cg-header">
-        <h1>NCAA Division I Championships</h1>
+        <h1>Which school has the most NCAA championships?</h1>
+        <p className="cg-lead">{lead()}</p>
         <p className="cg-sub">
           {yearRange} &middot; {SPORTS.length} sports
         </p>
@@ -764,14 +765,14 @@ const Leaderboard = memo(function Leaderboard({ rows, onEnter, onLeave, onToggle
   return (
     <aside className="cg-lb" onClick={(e) => e.stopPropagation()}>
       <div className="cg-lb-title">Most titles</div>
-      <div className="cg-lb-list">
+      <ol className="cg-lb-list">
         {rows.map(({ school, total, male, female, nSports, years, tooltip }) => {
           const info = SCHOOLS[school];
           const logo = getLogoUrl(school);
           return (
+            <li key={school}>
             <button
               type="button"
-              key={school}
               className="cg-lb-row"
               data-school={school}
               title={tooltip}
@@ -796,21 +797,20 @@ const Leaderboard = memo(function Leaderboard({ rows, onEnter, onLeave, onToggle
                   {info?.abbr || school.slice(0, 3)}
                 </span>
               )}
-              <span className="cg-lb-name">{school}</span>
-              <span
-                className="cg-lb-bd"
-                aria-label={`${nSports} ${nSports === 1 ? 'sport' : 'sports'}, men's: ${male}, women's: ${female}`}
-              >
+              <span className="sr-only">{rowWords(school)}</span>
+              <span className="cg-lb-name" aria-hidden="true">{school}</span>
+              <span className="cg-lb-bd" aria-hidden="true">
                 {nSports}
                 {' '}sp · ♂{male}
                 {' '}♀{female}
               </span>
               <YearSpark years={years} />
-              <span className="cg-lb-count">{total}</span>
+              <span className="cg-lb-count" aria-hidden="true">{total}</span>
             </button>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </aside>
   );
 });
@@ -888,6 +888,21 @@ body {
   font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
+}
+.cg-lead {
+  max-width: 720px;
+  margin: 6px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* The picks: a sentence of chips, and a dashed + that opens the finder.
@@ -1074,6 +1089,7 @@ body {
   padding: 10px 12px 6px;
 }
 .cg-lb-list {
+  list-style: none;
   overflow-y: auto;
   padding: 0 4px 4px;
   scrollbar-width: thin;
