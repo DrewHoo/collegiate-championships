@@ -39,6 +39,19 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
+  # Ask Bing and the other IndexNow engines to recrawl every page in the
+  # sitemap once the deploy is live (scripts/indexnow.mjs). A failed ping
+  # never fails the deploy (the script exits 0).
+  indexnow:
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/indexnow.mjs
+
   # The share worker (workers/share) bundles src/lib and the data, so it
   # ships with the site. Needs a CLOUDFLARE_API_TOKEN repo secret: a token
   # made from the "Edit Cloudflare Workers" template
