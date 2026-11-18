@@ -10,7 +10,8 @@ import {
 import { SchoolPicker } from './components/SchoolPicker.jsx';
 import { useIsMobile } from './hooks/useIsMobile.js';
 import { SITE, shareTitle as shareWords, shareText, lead, rowWords } from './lib/share.js';
-import { SIBLINGS } from './lib/siblings.js';
+import { ReadNext } from './components/ReadNext.jsx';
+import { setSubject } from './lib/readNext.js';
 
 const SITE_TITLE = 'Who has the most collegiate sports championships?';
 const KOFI_URL = 'https://ko-fi.com/drewhooverdotcom';
@@ -191,6 +192,9 @@ export default function ChampionshipGrid() {
     // the tab reads as the picks do (the share worker words a shared link the same way)
     document.title = selection.length ? `${shareWords({ s: selection })} · Collegiate Championships` : SITE_TITLE;
   }, [selection]);
+
+  // What to read next is about the first picked school that plays FBS football (the back-bar embed reads it off <html>)
+  useEffect(() => { setSubject(selection); }, [selection]);
 
   const activeSchools = useMemo(() => {
     if (!highlighted) return selection;
@@ -495,14 +499,7 @@ export default function ChampionshipGrid() {
         />
       </div>
 
-      <div className="cg-readnext">
-        <h2>What to read next</h2>
-        {SIBLINGS.map((s) => (
-          <p key={s.url}>
-            <a href={s.url}>{s.name}</a>{s.links ? ': ' : ' — '}{s.words}{s.links?.map((l, i) => <span key={l.url}>{i ? ' | ' : ' '}<a href={l.url}>{l.name}</a></span>)}
-          </p>
-        ))}
-      </div>
+      <ReadNext />
 
       <div className="cg-notes">
         <p>
