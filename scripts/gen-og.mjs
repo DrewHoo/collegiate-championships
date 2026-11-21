@@ -1,7 +1,7 @@
 // The social preview images, drawn from the real grid in the site's own
 // visual language: the cinder palette, Georgia Bold title, Oswald labels,
 // Barlow words, the newest years of the board as one-color stamps with the
-// leading school lit in the accent. Run: npm run gen:og (on a Mac: the title
+// leading school lit in the accent. Run: pnpm run gen:og (on a Mac: the title
 // is Georgia Bold, read from the system; the script throws without it so a
 // fallback never gets committed). Re-run after a redesign or a data refresh
 // worth committing.
