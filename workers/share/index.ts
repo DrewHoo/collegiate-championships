@@ -23,6 +23,7 @@ import * as C from '../../src/lib/champs.js';
 import * as S from '../../src/lib/share.js';
 import { getLogoUrl } from '../../src/championshipData.js';
 import { renderCard, type CardRow } from './card.ts';
+import { reportAiFetch } from './ai.ts';
 
 interface Env { ORIGIN?: string; NO_REPORT?: string }
 
@@ -155,6 +156,8 @@ export default {
     // skips the worker and lands on GitHub Pages (and lets `wrangler dev`
     // hit the live site, or a local preview via ORIGIN).
     const res = await fetch(new Request(`${origin}${url.pathname}${url.search}`, request));
+    // an assistant reading the page for someone: the one trace a citation leaves (ai.ts)
+    reportAiFetch(ctx, request, res, { site: SITE, base: BASE, token: MIXPANEL_TOKEN, off: !!env.NO_REPORT });
     try {
       if (request.method !== 'GET') return res;
       if (!(res.headers.get('content-type') ?? '').includes('text/html')) return res;
