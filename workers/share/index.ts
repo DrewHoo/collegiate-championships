@@ -29,9 +29,11 @@ interface Env { ORIGIN?: string; NO_REPORT?: string }
 
 const BASE = '/collegiate-championships';
 const SITE = 'collegiate-championships';
+/** the site's address as a card's footer prints it, so an image saved off the page still says where it came from */
+const ADDRESS = `drewhoover.com${BASE}`;
 
 /** Bump on any change to what the card draws or how a URL reads; it keys the edge cache. */
-const CARD_VERSION = '2026-10-21a';
+const CARD_VERSION = '2026-11-29a';
 
 // Analytics: one Mixpanel event per link preview, sent server-side to the
 // index site's project (the public token its embed carries; a project token
@@ -103,20 +105,22 @@ async function gridCard(search: string): Promise<Response> {
     const nSports = Object.keys(t?.sports ?? {}).length;
     const r = C.rankOf(s);
     return renderCard({
+      wordmark: S.SITE,
       heading: `${s} · ${int(t?.total ?? 0)} national titles`,
       headLogo: await logoUri(getLogoUrl(s)),
       words: `${S.schoolClaim(s)}${rows.length < nSports ? ` Most in these ${rows.length} of ${nSports} sports.` : ''}`,
       rows,
-      footer: `${r ? `#${r.rank} of ${int(C.leaderboard.length)} schools · ` : ''}${C.FIRST}–${C.LAST} · ${C.SPORTS.length} sports · drewhoover.com`,
+      footer: `${r ? `#${r.rank} of ${int(C.leaderboard.length)} schools · ` : ''}${C.FIRST}–${C.LAST} · ${C.SPORTS.length} sports · ${ADDRESS}`,
     });
   }
   const rows: CardRow[] = [];
   for (const r of S.cardRows(q).slice(0, 7)) rows.push({ rank: r.rank, name: r.name, span: r.span, value: r.value, logo: await logoUri(getLogoUrl(r.school)) });
   return renderCard({
+    wordmark: S.SITE,
     heading: `${q.s.length} schools by national titles`,
     words: `NCAA Division I titles since ${C.FIRST}, ${C.SPORTS.length} sports; the rank is among the ${int(C.leaderboard.length)} schools with one.`,
     rows,
-    footer: `${C.FIRST}–${C.LAST} · ${int(titleTotal)} titles · drewhoover.com`,
+    footer: `${C.FIRST}–${C.LAST} · ${int(titleTotal)} titles · ${ADDRESS}`,
   });
 }
 
