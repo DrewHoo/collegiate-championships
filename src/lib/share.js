@@ -82,6 +82,10 @@ export const pageOf = (q, origin = 'https://drewhoover.com') => `${origin}${BASE
 export const imageAlt = (q) =>
   q.s.length ? `${shareTitle(q)} · ${SITE}, on a dark board.` : `A grid of every NCAA Division I national champion since ${C.FIRST}, across ${C.SPORTS.length} sports.`;
 
+/** what an image is of, in words after "Save image of": "the grid", "Stanford’s titles", "Stanford and UCLA side by side" */
+export const imageSubject = (q) =>
+  q.s.length === 0 ? 'the grid' : q.s.length === 1 ? `${q.s[0]}’s titles` : `${list(q.s)} side by side`;
+
 /** the saved file's name: "collegiate-championships.png", "collegiate-championships-stanford-ucla.png" */
 export const imageFile = (q) => `${['collegiate-championships', ...q.s.map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))].join('-')}.png`;
 

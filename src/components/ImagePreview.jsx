@@ -41,10 +41,10 @@ function download(file) {
 }
 
 /**
- * `q` is the selection the image is of, `from` which button opened it, `opener` that button, for the keyboard's place.
+ * `q` is the selection the image is of, `opener` the button that opened it, for the keyboard's place.
  * `phone` says which of the two it is, read by the button as it opens, so the one that's up stays up through a turn of the phone
  */
-export function ImagePreview({ open, onOpenChange, q, from, opener, phone }) {
+export function ImagePreview({ open, onOpenChange, q, opener, phone }) {
   const href = imageOf(q);
   const saveButton = useRef(null);
   const [copied, setCopied] = useState('no');
@@ -71,7 +71,7 @@ export function ImagePreview({ open, onOpenChange, q, from, opener, phone }) {
   // a phone's share sheet with the file where the browser has one; anywhere else the link's own download, and where a
   // browser ignores `download`, the image opens as the plain link would
   const save = (e) => {
-    trackImage('save', from, q);
+    trackImage('save', q);
     const shared = file.current;
     if (!shared || !window.matchMedia('(pointer: coarse)').matches || !navigator.canShare?.({ files: [shared] })) return;
     e.preventDefault();
@@ -82,7 +82,7 @@ export function ImagePreview({ open, onOpenChange, q, from, opener, phone }) {
   };
   // the address of the page the image is of, never the image's
   const copyLink = async () => {
-    trackImage('copy link', from, q);
+    trackImage('copy link', q);
     setCopied((await copy(pageOf(q, location.origin))) ? 'yes' : 'failed');
   };
 

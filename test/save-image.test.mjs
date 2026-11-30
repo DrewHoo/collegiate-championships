@@ -9,11 +9,11 @@ import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let vite, App, SaveImage, saveImageBeside, S;
+let vite, App, SaveImage, S;
 before(async () => {
   vite = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'warn' });
   App = (await vite.ssrLoadModule('/src/ChampionshipGrid.jsx')).default;
-  ({ SaveImage, saveImageBeside } = await vite.ssrLoadModule('/src/components/SaveImage.jsx'));
+  ({ SaveImage } = await vite.ssrLoadModule('/src/components/SaveImage.jsx'));
   S = await vite.ssrLoadModule('/src/lib/share.js');
 });
 after(() => vite?.close());
@@ -22,30 +22,27 @@ after(() => vite?.close());
 const attr = (a, name) => a.match(new RegExp(`${name}="([^"]*)"`))?.[1]?.replace(/&amp;/g, '&');
 const buttons = (html) => [...html.matchAll(/<a class="save-image"[^>]*>/g)].map(([a]) => ({ href: attr(a, 'href'), download: attr(a, 'download') }));
 
-test('the prerendered page has the lead\'s button as a plain link to the grid\'s card, with download', () => {
+test('the prerendered page has "Save image" in the icon bar as a plain link to the grid\'s card, with download', () => {
   const html = renderToString(React.createElement(App));
-  const lead = html.match(/<p class="cg-lead">.*?<\/p>/s)?.[0] ?? '';
-  assert.deepEqual(buttons(lead), [{ href: '/collegiate-championships/og-grid.png', download: 'collegiate-championships.png' }]);
+  const icons = html.match(/<div class="cg-icons">.*?<\/div>/s)?.[0] ?? '';
+  assert.deepEqual(buttons(icons), [{ href: '/collegiate-championships/og-grid.png', download: 'collegiate-championships.png' }]);
+  // and its words say which image to a reader of the text alone
+  assert.match(icons, /Save image<span class="sr-only"> of the grid<\/span>/);
 });
 
-test('the prerendered page, with nobody picked, has no button beside the picks', () => {
-  // the picks' card only exists for a pick; with none, the lead's button is the only one
+test('the page has one "Save image", in the icon bar and not beside the lead or the picks', () => {
+  // Drew, 2026-11-30: on a site whose lead is centered, the button is in the icon bar (C of three)
   const html = renderToString(React.createElement(App));
   assert.equal(buttons(html).length, 1);
-  const picks = html.match(/<p class="cg-sentence">.*?<\/p>/s)?.[0] ?? '';
-  assert.equal(buttons(picks).length, 0);
+  for (const p of ['cg-lead', 'cg-sentence']) assert.equal(buttons(html.match(new RegExp(`<p class="${p}">.*?</p>`, 's'))?.[0] ?? '').length, 0, p);
 });
 
-test('one button is on the screen: the lead\'s with nobody picked, the picks\' once a school is picked', () => {
-  // Drew, 2026-11-30: two identical buttons a line apart said nothing about which hands over what
-  assert.equal(saveImageBeside([]), 'lead');
-  assert.equal(saveImageBeside(['Stanford']), 'picks');
-  assert.equal(saveImageBeside(['Stanford', 'UCLA']), 'picks');
-});
-
-test('the picks\' button carries the picks, to the card their link unfurls as', () => {
-  const html = renderToString(React.createElement(SaveImage, { q: { s: ['Stanford', 'North Carolina'] }, from: 'picks' }));
+test('with a school picked the button hands over the picks\' card, and says so', () => {
+  const html = renderToString(React.createElement(SaveImage, { q: { s: ['Stanford', 'North Carolina'] } }));
   assert.deepEqual(buttons(html), [{ href: '/collegiate-championships/share/og.png?s=Stanford&s=North+Carolina', download: 'collegiate-championships-stanford-north-carolina.png' }]);
+  assert.match(html, /Save image<span class="sr-only"> of Stanford and North Carolina side by side<\/span>/);
+  const one = renderToString(React.createElement(SaveImage, { q: { s: ['Stanford'] } }));
+  assert.match(one, /Save image<span class="sr-only"> of Stanford’s titles<\/span>/);
 });
 
 test('an image is the grid\'s card with nobody picked and the worker\'s card of the picks otherwise', () => {

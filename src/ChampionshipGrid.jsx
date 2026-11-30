@@ -10,15 +10,13 @@ import {
 import { SchoolPicker } from './components/SchoolPicker.jsx';
 import { useIsMobile } from './hooks/useIsMobile.js';
 import { SITE, ADDRESS, shareTitle as shareWords, shareText, lead, rowWords } from './lib/share.js';
-import { SaveImage, saveImageBeside } from './components/SaveImage.jsx';
+import { SaveImage } from './components/SaveImage.jsx';
 import { ReadNext } from './components/ReadNext.jsx';
 import { setSubject } from './lib/readNext.js';
 
 const SITE_TITLE = 'Who has the most collegiate sports championships?';
 const KOFI_URL = 'https://ko-fi.com/drewhooverdotcom';
 const kofi = (from) => window.dhAnalytics?.track('kofi', { from });
-/** the grid with nobody picked: the selection the lead's image is of */
-const GRID = { s: [] };
 
 // Sport header icons (Fluent Emoji High Contrast, MIT — see public/icons/).
 // Applied as CSS masks so they wear the theme's ink color. They live in
@@ -437,10 +435,7 @@ export default function ChampionshipGrid() {
       {/* Header */}
       <header className="cg-header">
         <h1>Which school has the most NCAA championships?</h1>
-        {/* the grid's card, beside the sentence that answers the h1. With a school picked the picks' button is the one
-            on the screen, so two identical buttons never sit a line apart. The prerender has nobody picked, so the
-            page's HTML always carries this one */}
-        <p className="cg-lead">{saveImageBeside(selection) === 'lead' && <SaveImage q={GRID} from="lead" />}{lead()}</p>
+        <p className="cg-lead">{lead()}</p>
         <p className="cg-sub">
           {yearRange} &middot; {SPORTS.length} sports
         </p>
@@ -451,8 +446,6 @@ export default function ChampionshipGrid() {
           finder's menu is a React child of this element even though it's
           portaled, so a pick must not bubble to the page's clear. */}
       <p className="cg-sentence" onClick={(e) => e.stopPropagation()}>
-        {/* the picks' card, the one their link unfurls as; with nobody picked the lead has the button */}
-        {saveImageBeside(selection) === 'picks' && <SaveImage q={{ s: selection }} from="picks" />}
         Pick a school to trace its titles:
         {selection.map((s) => {
           const info = SCHOOLS[s];
@@ -479,10 +472,14 @@ export default function ChampionshipGrid() {
         </SchoolPicker>
       </p>
 
-      {/* The icon bar: Ko-fi and share. stopPropagation so a click doesn't clear the picks. */}
+      {/* The icon bar: Ko-fi, share and "Save image". stopPropagation so a click doesn't clear the picks. "Save image"
+          hands over the card of what's on the screen: the grid's with nobody picked, the picks' once a school is. It's
+          here and not beside the lead because the lead is centered (Drew, 2026-11-30). The prerender has nobody picked,
+          so the page's HTML carries the grid's plain link */}
       <div className="cg-icons" onClick={(e) => e.stopPropagation()}>
         <a className="ico" href={KOFI_URL} onClick={() => kofi('icons')} aria-label="Buy me a coffee"><CoffeeIcon /></a>
         <button type="button" className="ico" onClick={share} aria-label="Share"><ShareIcon /></button>
+        <SaveImage q={{ s: selection }} />
         {copied && <span className="toast">copied</span>}
       </div>
 
@@ -1061,31 +1058,26 @@ body {
   white-space: nowrap;
 }
 
-/* "Save image": a quiet button floated at the right of the sentence it sits beside, its middle level with the
-   sentence's first line, the sentence running around it. A chip's surface, the words in the text color, a 44px target
-   whatever its box is. The top margin is half the line's height less half the button's. */
-.save-image-box { float: right; margin: 0 0 2px 12px; }
-.cg-lead .save-image-box { margin-top: calc((14px * 1.5 - 32px) / 2); }
-.cg-sentence .save-image-box { margin-top: calc((15px * 1.9 - 32px) / 2); line-height: 1; }
+/* "Save image", in the icon bar after the share mark: a labeled button in the bar's own style, the muted ink of the
+   cup and the share mark with no box, brighter under a pointer, and a 44px target whatever its box is (Drew,
+   2026-11-30, C of three, over the button beside a centered lead) */
+.save-image-box { display: inline-flex; line-height: 1; }
 .save-image {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 4px;
   font-family: 'Barlow', sans-serif;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
+  font-weight: 500;
+  color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.15s, background-color 0.15s, transform 0.12s;
+  transition: color 0.15s, transform 0.12s;
 }
-.save-image:hover { color: var(--bright); background: rgba(255,255,255,0.1); }
+.save-image:hover { color: var(--bright); }
 .save-image:active { transform: scale(0.97); }
 .save-image.loading { color: var(--muted); }
 .save-image svg { flex: none; }

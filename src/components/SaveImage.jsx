@@ -3,11 +3,11 @@
 // shows the image over the page first (ImagePreview.jsx), where it's saved or its page's link is copied. The preview's
 // code loads in idle time after the page paints, or on the first tap.
 //
-// One of these is on the page at a time: beside the lead (the grid's card) with nobody picked, and beside the picks (the
-// card of the picked schools) once a school is picked.
+// The page has one, in the icon bar. It hands over the card of what's on the screen: the grid's with nobody picked, the
+// picks' once a school is, and its words say which to a screen reader.
 // The pattern is Putting Up Numbers' (its specs/rules/every-page.md, "The shareable image"), with the og card for the image.
 import { useEffect, useState } from 'react';
-import { imageOf, imageFile } from '../lib/share.js';
+import { imageOf, imageFile, imageSubject } from '../lib/share.js';
 
 let previewModule = null;
 let previewLoading = null;
@@ -17,14 +17,12 @@ const loadPreview = () =>
     return m.ImagePreview;
   }));
 
-/** which sentence has the button: the lead with nobody picked, the picks once a school is picked */
-export const saveImageBeside = (picks) => (picks.length ? 'picks' : 'lead');
-
 // the width useIsMobile and the finder's sheet go by
 const isPhone = () => window.matchMedia('(max-width: 640px)').matches;
 
-/** `save image`: the preview opened, the image saved, the page's link copied. `from` is which button, `s` the image's schools */
-export const trackImage = (step, from, q) => window.dhAnalytics?.track('save image', { step, from, s: q.s.join(',') || null });
+/** `save image`: the preview opened, the image saved, the page's link copied, with the image's schools. `from` is the
+ * icon bar's, as the share event's is */
+export const trackImage = (step, q) => window.dhAnalytics?.track('save image', { step, from: 'icons', s: q.s.join(',') || null });
 
 /** a small picture, in the stroke of the icon bar's share icon */
 const Picture = () => (
@@ -35,11 +33,8 @@ const Picture = () => (
   </svg>
 );
 
-/**
- * The button, floated to the right of the sentence it sits beside, which runs around it. `q` is the selection the image is
- * of (`{ s: [] }` for the grid), `from` which button it is, for the count.
- */
-export function SaveImage({ q, from }) {
+/** the button. `q` is the selection on the screen, which the image is of (`{ s: [] }` for the grid) */
+export function SaveImage({ q }) {
   const [open, setOpen] = useState(false);
   const [Preview, setPreview] = useState(() => previewModule);
   const [opener, setOpener] = useState(null);
@@ -56,7 +51,7 @@ export function SaveImage({ q, from }) {
     setOpener(e.currentTarget);
     setPhone(isPhone());
     setOpen(true);
-    trackImage('preview', from, q);
+    trackImage('preview', q);
     if (!Preview) loadPreview().then((loaded) => setPreview(() => loaded));
   };
   return (
@@ -66,8 +61,9 @@ export function SaveImage({ q, from }) {
       <a className={`save-image${open && !Preview ? ' loading' : ''}`} href={href} download={imageFile(q)} onClick={show} aria-haspopup="dialog">
         <Picture />
         Save image
-      </a>{' '}
-      {Preview && <Preview open={open} onOpenChange={setOpen} q={q} from={from} opener={opener} phone={phone} />}
+        <span className="sr-only">{` of ${imageSubject(q)}`}</span>
+      </a>
+      {Preview && <Preview open={open} onOpenChange={setOpen} q={q} opener={opener} phone={phone} />}
     </span>
   );
 }
