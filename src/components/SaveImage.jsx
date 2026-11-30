@@ -3,7 +3,8 @@
 // shows the image over the page first (ImagePreview.jsx), where it's saved or its page's link is copied. The preview's
 // code loads in idle time after the page paints, or on the first tap.
 //
-// Two of these are on the page: beside the lead (the grid's card) and beside the picks (the card of the picked schools).
+// One of these is on the page at a time: beside the lead (the grid's card) with nobody picked, and beside the picks (the
+// card of the picked schools) once a school is picked.
 // The pattern is Putting Up Numbers' (its specs/rules/every-page.md, "The shareable image"), with the og card for the image.
 import { useEffect, useState } from 'react';
 import { imageOf, imageFile } from '../lib/share.js';
@@ -15,6 +16,9 @@ const loadPreview = () =>
     previewModule = m.ImagePreview;
     return m.ImagePreview;
   }));
+
+/** which sentence has the button: the lead with nobody picked, the picks once a school is picked */
+export const saveImageBeside = (picks) => (picks.length ? 'picks' : 'lead');
 
 // the width useIsMobile and the finder's sheet go by
 const isPhone = () => window.matchMedia('(max-width: 640px)').matches;

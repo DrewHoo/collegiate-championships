@@ -9,11 +9,11 @@ import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let vite, App, SaveImage, S;
+let vite, App, SaveImage, saveImageBeside, S;
 before(async () => {
   vite = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'warn' });
   App = (await vite.ssrLoadModule('/src/ChampionshipGrid.jsx')).default;
-  SaveImage = (await vite.ssrLoadModule('/src/components/SaveImage.jsx')).SaveImage;
+  ({ SaveImage, saveImageBeside } = await vite.ssrLoadModule('/src/components/SaveImage.jsx'));
   S = await vite.ssrLoadModule('/src/lib/share.js');
 });
 after(() => vite?.close());
@@ -36,6 +36,13 @@ test('the prerendered page, with nobody picked, has no button beside the picks',
   assert.equal(buttons(picks).length, 0);
 });
 
+test('one button is on the screen: the lead\'s with nobody picked, the picks\' once a school is picked', () => {
+  // Drew, 2026-11-30: two identical buttons a line apart said nothing about which hands over what
+  assert.equal(saveImageBeside([]), 'lead');
+  assert.equal(saveImageBeside(['Stanford']), 'picks');
+  assert.equal(saveImageBeside(['Stanford', 'UCLA']), 'picks');
+});
+
 test('the picks\' button carries the picks, to the card their link unfurls as', () => {
   const html = renderToString(React.createElement(SaveImage, { q: { s: ['Stanford', 'North Carolina'] }, from: 'picks' }));
   assert.deepEqual(buttons(html), [{ href: '/collegiate-championships/share/og.png?s=Stanford&s=North+Carolina', download: 'collegiate-championships-stanford-north-carolina.png' }]);
@@ -49,8 +56,10 @@ test('an image is the grid\'s card with nobody picked and the worker\'s card of 
   assert.equal(S.pageOf({ s: ['UCLA', 'USC'] }), 'https://drewhoover.com/collegiate-championships/?s=UCLA&s=USC');
 });
 
-test('the footer says how to credit a number, on the page that has the button', () => {
+test('the footer says how to credit a number, and nothing else on the page asks', () => {
   const html = renderToString(React.createElement(App));
   const footer = html.match(/<footer class="cg-footer">.*?<\/footer>/s)?.[0] ?? '';
   assert.match(footer, /Using a number from this page\? Credit it as “Source: Collegiate Championships, drewhoover\.com\/collegiate-championships”\./);
+  // Drew, 2026-11-30: the ask above the Method went, so the credit is asked once, as on Putting Up Numbers
+  assert.equal(html.match(/Credit it as|please cite it/g)?.length, 1);
 });

@@ -75,11 +75,13 @@ const isGrid = (pathname: string): boolean => { const p = pathname.replace(BASE,
 /** the address and its slots, for an event */
 const urlProps = (url: URL) => ({ url: url.href, $current_url: url.href, path: url.pathname.replace(BASE, '') || '/', s: C.parseUrl(url.search).s.join(',') || null });
 /**
- * How a request for a card says it was made (Sec-Fetch-Dest): `image` for a picture on a page (the preview's), `empty`
- * for a script's fetch (the preview reading the file to share it), `document` for the address opened by itself (the
- * plain link with no script). A link preview's fetcher sends none, so null is mostly unfurls.
+ * How a request for a card says it was made (Sec-Fetch-Dest), in Putting Up Numbers' words so `share card` has one
+ * shape on every site: `image` for a picture on a page (the preview's), `fetch` for a script's (the preview reading the
+ * file to share it), `navigation` for the address opened by itself (the plain link with no script), `bare` where the
+ * request doesn't say, which is mostly a link preview's fetcher.
  */
-const dest = (request: Request) => request.headers.get('sec-fetch-dest');
+const HOW = new Map([['image', 'image'], ['empty', 'fetch'], ['document', 'navigation']]);
+const howAsked = (request: Request): string => HOW.get(request.headers.get('sec-fetch-dest') ?? '') ?? 'bare';
 
 const edge = (ttl: number) => ({ cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '400-599': 30 } } }) as RequestInit;
 
@@ -149,7 +151,7 @@ export default {
         if (!canon) throw new Error('an address with nothing to draw');
         const key = new Request(`${url.origin}${url.pathname}?v=${CARD_VERSION}&${canon.slice(1)}`, { method: 'GET' });
         const cached = await caches.default.match(key);
-        report(env, ctx, request, 'share card', { ...urlProps(url), cached: !!cached, dest: dest(request) });
+        report(env, ctx, request, 'share card', { ...urlProps(url), cached: !!cached, how: howAsked(request) });
         if (cached) return cached;
         const res = await buffered(await gridCard(url.search));
         ctx.waitUntil(caches.default.put(key, res.clone()));
@@ -163,7 +165,7 @@ export default {
 
     // 2. the grid's card is a committed file, so origin serves it. It's counted here too, since it's what the grid's
     // "Save image" hands over and the card the bare page unfurls as
-    if (url.pathname === `${BASE}/og-grid.png`) report(env, ctx, request, 'share card', { ...urlProps(url), cached: null, dest: dest(request) });
+    if (url.pathname === `${BASE}/og-grid.png`) report(env, ctx, request, 'share card', { ...urlProps(url), cached: null, how: howAsked(request) });
 
     // 3. everything else: origin, with <head> rewritten where the address
     // says more than the prerendered page could. A same-zone subrequest

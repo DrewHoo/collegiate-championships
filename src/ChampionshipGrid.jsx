@@ -10,7 +10,7 @@ import {
 import { SchoolPicker } from './components/SchoolPicker.jsx';
 import { useIsMobile } from './hooks/useIsMobile.js';
 import { SITE, ADDRESS, shareTitle as shareWords, shareText, lead, rowWords } from './lib/share.js';
-import { SaveImage } from './components/SaveImage.jsx';
+import { SaveImage, saveImageBeside } from './components/SaveImage.jsx';
 import { ReadNext } from './components/ReadNext.jsx';
 import { setSubject } from './lib/readNext.js';
 
@@ -437,8 +437,10 @@ export default function ChampionshipGrid() {
       {/* Header */}
       <header className="cg-header">
         <h1>Which school has the most NCAA championships?</h1>
-        {/* the grid's card, beside the sentence that answers the h1 */}
-        <p className="cg-lead"><SaveImage q={GRID} from="lead" />{lead()}</p>
+        {/* the grid's card, beside the sentence that answers the h1. With a school picked the picks' button is the one
+            on the screen, so two identical buttons never sit a line apart. The prerender has nobody picked, so the
+            page's HTML always carries this one */}
+        <p className="cg-lead">{saveImageBeside(selection) === 'lead' && <SaveImage q={GRID} from="lead" />}{lead()}</p>
         <p className="cg-sub">
           {yearRange} &middot; {SPORTS.length} sports
         </p>
@@ -449,8 +451,8 @@ export default function ChampionshipGrid() {
           finder's menu is a React child of this element even though it's
           portaled, so a pick must not bubble to the page's clear. */}
       <p className="cg-sentence" onClick={(e) => e.stopPropagation()}>
-        {/* the picks' card, the one their link unfurls as; nobody picked is the lead's */}
-        {selection.length > 0 && <SaveImage q={{ s: selection }} from="picks" />}
+        {/* the picks' card, the one their link unfurls as; with nobody picked the lead has the button */}
+        {saveImageBeside(selection) === 'picks' && <SaveImage q={{ s: selection }} from="picks" />}
         Pick a school to trace its titles:
         {selection.map((s) => {
           const info = SCHOOLS[s];
@@ -507,11 +509,8 @@ export default function ChampionshipGrid() {
 
       <ReadNext />
 
+      {/* the credit is asked once, in the footer */}
       <div className="cg-notes">
-        <p>
-          If a count from this page ends up in your article, broadcast, podcast or thread, please cite it:
-          name the site and link to the page; the url encodes the schools.
-        </p>
         <p>
           The site is free and serves no ads. If you enjoyed using it, consider{' '}
           <a href={KOFI_URL} onClick={() => kofi('notes')}>buying me some server compute</a>.
@@ -1582,7 +1581,7 @@ body {
 }
 .cg-readnext a:hover { color: var(--accent); }
 
-/* The notes: the citing ask and the Ko-fi line */
+/* The notes: the Ko-fi line */
 .cg-notes {
   margin-top: 20px;
   max-width: 600px;
