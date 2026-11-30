@@ -9,13 +9,16 @@ import {
 } from './championshipData';
 import { SchoolPicker } from './components/SchoolPicker.jsx';
 import { useIsMobile } from './hooks/useIsMobile.js';
-import { SITE, shareTitle as shareWords, shareText, lead, rowWords } from './lib/share.js';
+import { SITE, ADDRESS, shareTitle as shareWords, shareText, lead, rowWords } from './lib/share.js';
+import { SaveImage } from './components/SaveImage.jsx';
 import { ReadNext } from './components/ReadNext.jsx';
 import { setSubject } from './lib/readNext.js';
 
 const SITE_TITLE = 'Who has the most collegiate sports championships?';
 const KOFI_URL = 'https://ko-fi.com/drewhooverdotcom';
 const kofi = (from) => window.dhAnalytics?.track('kofi', { from });
+/** the grid with nobody picked: the selection the lead's image is of */
+const GRID = { s: [] };
 
 // Sport header icons (Fluent Emoji High Contrast, MIT — see public/icons/).
 // Applied as CSS masks so they wear the theme's ink color. They live in
@@ -434,7 +437,8 @@ export default function ChampionshipGrid() {
       {/* Header */}
       <header className="cg-header">
         <h1>Which school has the most NCAA championships?</h1>
-        <p className="cg-lead">{lead()}</p>
+        {/* the grid's card, beside the sentence that answers the h1 */}
+        <p className="cg-lead"><SaveImage q={GRID} from="lead" />{lead()}</p>
         <p className="cg-sub">
           {yearRange} &middot; {SPORTS.length} sports
         </p>
@@ -445,6 +449,8 @@ export default function ChampionshipGrid() {
           finder's menu is a React child of this element even though it's
           portaled, so a pick must not bubble to the page's clear. */}
       <p className="cg-sentence" onClick={(e) => e.stopPropagation()}>
+        {/* the picks' card, the one their link unfurls as; nobody picked is the lead's */}
+        {selection.length > 0 && <SaveImage q={{ s: selection }} from="picks" />}
         Pick a school to trace its titles:
         {selection.map((s) => {
           const info = SCHOOLS[s];
@@ -595,6 +601,8 @@ export default function ChampionshipGrid() {
           <a href="https://en.wikipedia.org/wiki/NCAA_Division_I">Wikipedia</a> (
           <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
         </p>
+        {/* to whoever reuses a number, in the words a credit would use */}
+        <p className="cg-credit">{`Using a number from this page? Credit it as “Source: ${SITE}, ${ADDRESS}”.`}</p>
         <p>
           <a href="https://drewhoover.com/">drewhoover.com</a> ·{' '}
           <a href="https://github.com/DrewHoo/collegiate-championships">source</a> ·{' '}
@@ -1053,6 +1061,81 @@ body {
   color: var(--bright);
   white-space: nowrap;
 }
+
+/* "Save image": a quiet button floated at the right of the sentence it sits beside, its middle level with the
+   sentence's first line, the sentence running around it. A chip's surface, the words in the text color, a 44px target
+   whatever its box is. The top margin is half the line's height less half the button's. */
+.save-image-box { float: right; margin: 0 0 2px 12px; }
+.cg-lead .save-image-box { margin-top: calc((14px * 1.5 - 32px) / 2); }
+.cg-sentence .save-image-box { margin-top: calc((15px * 1.9 - 32px) / 2); line-height: 1; }
+.save-image {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s, transform 0.12s;
+}
+.save-image:hover { color: var(--bright); background: rgba(255,255,255,0.1); }
+.save-image:active { transform: scale(0.97); }
+.save-image.loading { color: var(--muted); }
+.save-image svg { flex: none; }
+.save-image::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+
+/* The preview over the page: vaul's sheet on a phone (the finder's, on its own curve), a box in the middle on a
+   desktop on the same curve. The page behind takes its own color at 70%. */
+.preview-dim { position: fixed; inset: 0; z-index: 60; background: rgba(46,42,44,0.7); }
+.preview-box {
+  position: fixed; z-index: 61; inset: 0; margin: auto; width: 560px; max-width: calc(100vw - 32px); height: fit-content;
+  background: #403a3c; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  padding: 44px 24px 20px; display: grid; gap: 14px; justify-items: center; outline: none;
+}
+.preview-sheet { height: auto; padding: 0 16px 24px; gap: 14px; align-items: center; }
+.preview-sheet::before { margin-bottom: 30px; }
+.preview-image { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border-radius: 4px; user-select: none; -webkit-user-drag: none; }
+.preview-actions { display: flex; gap: 8px; width: 100%; }
+.preview-button {
+  all: unset; position: relative; box-sizing: border-box; flex: 1; display: inline-flex; align-items: center; justify-content: center;
+  height: 40px; padding: 0 16px; border-radius: 6px; font: 600 14px/1 'Barlow', sans-serif; cursor: pointer; white-space: nowrap;
+  transition: transform 0.12s;
+}
+.preview-button:active { transform: scale(0.97); }
+.preview-button.first { background: var(--bright); color: var(--bg); }
+.preview-button.second { color: var(--bright); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.35); }
+.preview-button:focus-visible, .preview-x:focus-visible, .save-image:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+.preview-credit { font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+/* the address breaks onto its own line whole, never inside itself */
+.preview-address { white-space: nowrap; }
+/* the site's thin rule between two phrases: drawn, so a copy of the text has a space and no stray bar */
+.preview-rule { display: inline-block; width: 1px; height: 0.9em; margin: 0 8px 0 calc(8px - 0.25em); vertical-align: -0.1em; background: var(--muted); opacity: 0.5; }
+.preview-x { all: unset; position: absolute; top: 0; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; color: var(--muted); font: 22px/1 'Barlow', sans-serif; }
+.preview-x:hover { color: var(--bright); }
+.preview-sheet .preview-x { top: 4px; }
+.preview-fade[data-state='open'] { animation: preview-fade-in 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+.preview-fade[data-state='closed'] { animation: preview-fade-out 0.12s ease-out; }
+.preview-box[data-state='open'] { animation: preview-in 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+.preview-box[data-state='closed'] { animation: preview-out 0.12s ease-out; }
+@keyframes preview-fade-in { from { opacity: 0; } }
+@keyframes preview-fade-out { to { opacity: 0; } }
+@keyframes preview-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes preview-out { to { opacity: 0; transform: scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .preview-fade, .preview-box { animation: none !important; }
+  .save-image:active, .preview-button:active { transform: none; }
+}
+
+/* the footer's line on crediting a number: its address can break on a phone */
+.cg-credit { overflow-wrap: anywhere; }
 
 /* Grid + leaderboard layout */
 .cg-layout {

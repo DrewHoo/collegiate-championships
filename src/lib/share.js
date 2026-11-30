@@ -5,6 +5,10 @@ import * as C from './champs.js';
 
 export const SITE = 'Collegiate Championships';
 export const WORDMARK = 'Who has the most college championships?';
+/** the site's path, as the page's addresses start */
+export const BASE = '/collegiate-championships';
+/** the site's address as a card's footer and a credit print it, with no https:// and no last slash */
+export const ADDRESS = `drewhoover.com${BASE}`;
 
 const int = (n) => n.toLocaleString('en-US');
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
@@ -64,6 +68,22 @@ export function shareDescription(q) {
   }
   return `${shareText(q)} Every title the schools have won, on a grid of ${C.SPORTS.length} sports since ${C.FIRST}.`;
 }
+
+/**
+ * The image "Save image" hands over for a selection: the page's own og card. With nobody picked it is the grid's
+ * card, the committed og-grid.png. With schools picked it is the share worker's card of them, the one their link unfurls as.
+ */
+export const imageOf = (q) => (q.s.length ? `${BASE}/share/og.png${C.toUrl(q)}` : `${BASE}/og-grid.png`);
+
+/** the page an image belongs to, the address "Copy link" copies: the grid, or the grid with the picks */
+export const pageOf = (q, origin = 'https://drewhoover.com') => `${origin}${BASE}/${C.toUrl(q)}`;
+
+/** the image in words, for the preview's alt: the same words the card's own og:image:alt carries */
+export const imageAlt = (q) =>
+  q.s.length ? `${shareTitle(q)} · ${SITE}, on a dark board.` : `A grid of every NCAA Division I national champion since ${C.FIRST}, across ${C.SPORTS.length} sports.`;
+
+/** the saved file's name: "collegiate-championships.png", "collegiate-championships-stanford-ucla.png" */
+export const imageFile = (q) => `${['collegiate-championships', ...q.s.map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))].join('-')}.png`;
 
 /** the card's rows for a selection: one school's sports, or the schools compared */
 export function cardRows(q) {
