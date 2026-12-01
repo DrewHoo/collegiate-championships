@@ -20,6 +20,8 @@ export interface CardRow {
   logo?: string | null;
 }
 export interface Card {
+  /** the site's name, over the heading: "COLLEGIATE CHAMPIONSHIPS" */
+  wordmark: string;
   /** "STANFORD · 136 NATIONAL TITLES" */
   heading: string;
   /** a data URI beside the heading (the school's mark) */
@@ -27,7 +29,7 @@ export interface Card {
   /** the whole sentence */
   words: string;
   rows: CardRow[];
-  /** "#1 OF 183 SCHOOLS · 1972–2026 · 33 SPORTS · DREWHOOVER.COM" */
+  /** "#1 OF 183 SCHOOLS · 1972–2026 · 33 SPORTS · DREWHOOVER.COM/COLLEGIATE-CHAMPIONSHIPS" */
   footer: string;
 }
 
@@ -55,7 +57,7 @@ export function renderCard(card: Card): Response {
   // compact feed center-crops the 1.91:1 card to a near-square thumbnail
   const html = `
   <div style="display:flex; flex-direction:column; align-items:center; width:1200px; height:630px; background-color:${BG}; padding:40px 0 32px;">
-    <div style="display:flex; font-family:'Oswald'; font-size:17px; letter-spacing:4px; color:${ACCENT};">NCAA DIVISION I CHAMPIONSHIPS</div>
+    <div style="display:flex; font-family:'Oswald'; font-size:17px; letter-spacing:4px; color:${ACCENT};">${esc(card.wordmark.toUpperCase())}</div>
     <div style="display:flex; flex-direction:row; align-items:center; gap:14px; margin-top:10px; max-width:720px;">
       ${card.headLogo ? `<img src="${card.headLogo}" width="44" height="44" style="width:44px; height:44px; object-fit:contain;" />` : ''}
       <div style="display:flex; font-family:'Oswald'; font-size:${headingSize(card.heading)}px; letter-spacing:1px; color:${BRIGHT}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(card.heading.toUpperCase())}</div>

@@ -9,6 +9,8 @@
 //                   bundle carries (src/championshipData.js): one school's
 //                   titles by sport, or several schools side by side. Cached
 //                   at the edge.
+//   /og-grid.png    the grid's card, a committed file: counted, then served
+//                   by origin like anything else
 //
 // Anything else — and anything that goes wrong — passes through untouched:
 // this worker must never be the reason the site is down.
@@ -27,11 +29,11 @@ import { reportAiFetch } from './ai.ts';
 
 interface Env { ORIGIN?: string; NO_REPORT?: string }
 
-const BASE = '/collegiate-championships';
+const { BASE, ADDRESS } = S;
 const SITE = 'collegiate-championships';
 
 /** Bump on any change to what the card draws or how a URL reads; it keys the edge cache. */
-const CARD_VERSION = '2026-10-21a';
+const CARD_VERSION = '2026-11-29a';
 
 // Analytics: one Mixpanel event per link preview, sent server-side to the
 // index site's project (the public token its embed carries; a project token
@@ -72,6 +74,14 @@ function report(env: Env, ctx: ExecutionContext, request: Request, event: string
 const isGrid = (pathname: string): boolean => { const p = pathname.replace(BASE, ''); return p === '/' || p === '' || p === '/index.html'; };
 /** the address and its slots, for an event */
 const urlProps = (url: URL) => ({ url: url.href, $current_url: url.href, path: url.pathname.replace(BASE, '') || '/', s: C.parseUrl(url.search).s.join(',') || null });
+/**
+ * How a request for a card says it was made (Sec-Fetch-Dest), in Putting Up Numbers' words so `share card` has one
+ * shape on every site: `image` for a picture on a page (the preview's), `fetch` for a script's (the preview reading the
+ * file to share it), `navigation` for the address opened by itself (the plain link with no script), `bare` where the
+ * request doesn't say, which is mostly a link preview's fetcher.
+ */
+const HOW = new Map([['image', 'image'], ['empty', 'fetch'], ['document', 'navigation']]);
+const howAsked = (request: Request): string => HOW.get(request.headers.get('sec-fetch-dest') ?? '') ?? 'bare';
 
 const edge = (ttl: number) => ({ cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '400-599': 30 } } }) as RequestInit;
 
@@ -103,20 +113,22 @@ async function gridCard(search: string): Promise<Response> {
     const nSports = Object.keys(t?.sports ?? {}).length;
     const r = C.rankOf(s);
     return renderCard({
+      wordmark: S.SITE,
       heading: `${s} · ${int(t?.total ?? 0)} national titles`,
       headLogo: await logoUri(getLogoUrl(s)),
       words: `${S.schoolClaim(s)}${rows.length < nSports ? ` Most in these ${rows.length} of ${nSports} sports.` : ''}`,
       rows,
-      footer: `${r ? `#${r.rank} of ${int(C.leaderboard.length)} schools · ` : ''}${C.FIRST}–${C.LAST} · ${C.SPORTS.length} sports · drewhoover.com`,
+      footer: `${r ? `#${r.rank} of ${int(C.leaderboard.length)} schools · ` : ''}${C.FIRST}–${C.LAST} · ${C.SPORTS.length} sports · ${ADDRESS}`,
     });
   }
   const rows: CardRow[] = [];
   for (const r of S.cardRows(q).slice(0, 7)) rows.push({ rank: r.rank, name: r.name, span: r.span, value: r.value, logo: await logoUri(getLogoUrl(r.school)) });
   return renderCard({
+    wordmark: S.SITE,
     heading: `${q.s.length} schools by national titles`,
     words: `NCAA Division I titles since ${C.FIRST}, ${C.SPORTS.length} sports; the rank is among the ${int(C.leaderboard.length)} schools with one.`,
     rows,
-    footer: `${C.FIRST}–${C.LAST} · ${int(titleTotal)} titles · drewhoover.com`,
+    footer: `${C.FIRST}–${C.LAST} · ${int(titleTotal)} titles · ${ADDRESS}`,
   });
 }
 
@@ -139,7 +151,7 @@ export default {
         if (!canon) throw new Error('an address with nothing to draw');
         const key = new Request(`${url.origin}${url.pathname}?v=${CARD_VERSION}&${canon.slice(1)}`, { method: 'GET' });
         const cached = await caches.default.match(key);
-        report(env, ctx, request, 'share card', { ...urlProps(url), cached: !!cached });
+        report(env, ctx, request, 'share card', { ...urlProps(url), cached: !!cached, how: howAsked(request) });
         if (cached) return cached;
         const res = await buffered(await gridCard(url.search));
         ctx.waitUntil(caches.default.put(key, res.clone()));
@@ -151,7 +163,11 @@ export default {
       }
     }
 
-    // 2. everything else: origin, with <head> rewritten where the address
+    // 2. the grid's card is a committed file, so origin serves it. It's counted here too, since it's what the grid's
+    // "Save image" hands over and the card the bare page unfurls as
+    if (url.pathname === `${BASE}/og-grid.png`) report(env, ctx, request, 'share card', { ...urlProps(url), cached: null, how: howAsked(request) });
+
+    // 3. everything else: origin, with <head> rewritten where the address
     // says more than the prerendered page could. A same-zone subrequest
     // skips the worker and lands on GitHub Pages (and lets `wrangler dev`
     // hit the live site, or a local preview via ORIGIN).
@@ -168,7 +184,7 @@ export default {
       const description = S.shareDescription(q);
       const agent = agentOf(request.headers.get('user-agent'));
       if (agent !== 'browser') report(env, ctx, request, 'share unfurl', urlProps(url));
-      const img = `${origin}${BASE}/share/og.png${C.toUrl(q)}`;
+      const img = `${origin}${S.imageOf(q)}`;
       const content = (v: string) => ({ element(e: Element) { e.setAttribute('content', v); } });
       return new HTMLRewriter()
         .on('title', { element(e) { e.setInnerContent(title); } })

@@ -50,6 +50,7 @@ const int = (n) => n.toLocaleString('en-US')
 // the site's own model, through vite so the JSON imports and BASE_URL resolve
 const vite = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'warn' })
 const C = await vite.ssrLoadModule('/src/lib/champs.js')
+const S = await vite.ssrLoadModule('/src/lib/share.js')
 await vite.close()
 
 /** a mono stamp (white with alpha) recolored to a solid, sized, as a data URI */
@@ -83,7 +84,8 @@ async function render(W, H) {
   const sub = `${cols} sports in one grid. ${lead.school} leads with ${lead.total} titles; ${int(C.leaderboard.length)} schools have won at least one.`
   const parts = [
     `<rect width="${W}" height="${H}" fill="${BG}"/>`,
-    text('NCAA DIVISION I CHAMPIONSHIPS', { x: W / 2, y: 58, font: 'Oswald', size: 17, fill: ACCENT, anchor: 'middle', spacing: 4 }),
+    // the site's name, then what is counted: nothing else on this card says NCAA Division I (the worker's cards say it in their sentence)
+    text(`${S.SITE} · NCAA Division I`.toUpperCase(), { x: W / 2, y: 58, font: 'Oswald', size: 17, fill: ACCENT, anchor: 'middle', spacing: 4 }),
     text(`Every champion since ${C.FIRST}`, { x: W / 2, y: 114, font: 'Title', size: 46, fill: BRIGHT, anchor: 'middle' }),
     text(sub, { x: W / 2, y: 150, font: 'Barlow', size: fit(sub, 'Barlow', 21, 720), fill: MUTED, anchor: 'middle' }),
   ]
@@ -105,7 +107,7 @@ async function render(W, H) {
     }
   }
   const titles = C.leaderboard.reduce((n, r) => n + r.total, 0)
-  parts.push(text(`${C.FIRST}–${C.LAST} · ${int(titles)} TITLES · ${int(C.leaderboard.length)} SCHOOLS · DREWHOOVER.COM`, { x: W / 2, y: H - 28, font: 'Oswald', size: 14, fill: MUTED, anchor: 'middle', spacing: 2 }))
+  parts.push(text(`${C.FIRST}–${C.LAST} · ${int(titles)} TITLES · ${int(C.leaderboard.length)} SCHOOLS · DREWHOOVER.COM/COLLEGIATE-CHAMPIONSHIPS`, { x: W / 2, y: H - 28, font: 'Oswald', size: 14, fill: MUTED, anchor: 'middle', spacing: 2 }))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('\n')}</svg>`
 }
 
